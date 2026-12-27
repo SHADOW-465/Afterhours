@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 import time
+import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -169,8 +170,18 @@ def shutdown():
     return {"ok": True}
 
 
+def fast(data):
+    """Send plain data as JSON directly. FastAPI's own encoder walks every value and took half the time on big lists."""
+    return Response(json.dumps(data, ensure_ascii=False, separators=(",", ":")), media_type="application/json")
+
+
 @app.get("/api/videos")
+def videos_get():
+    return fast(videos())
+
+
 def videos():
+    """Every Library video (not the Inbox)."""
     cm, fm = categories.cats_map(), folders.folders_map()
     out = []
     for r in db.q("SELECT * FROM videos WHERE blocked=0 AND inbox IS NULL ORDER BY id"):  # Inbox is paged separately
@@ -522,19 +533,16 @@ def rename_category(body: dict = Body(...)):
 # ---------------- stats, jobs, settings ----------------
 @app.get("/api/stats")
 def stats():
-    one = lambda sql: db.q(sql, one=True)[0]
+    n = lambda cond, name: f"COUNT(CASE WHEN {cond} THEN 1 END) {name}"
+    r = db.q("SELECT " + ", ".join([  # one pass over the table instead of ten
+        n("blocked=0 AND inbox IS NULL", "total"), n("inbox IS NOT NULL", "inbox"), n("file_path IS NOT NULL", "local"), n("rating>0", "rated"),
+        n("file_path IS NOT NULL AND status='new' AND inbox IS NULL", "unrated_local"),
+        n("later_at IS NOT NULL AND inbox IS NULL AND blocked=0", "later"), n("wl_at IS NOT NULL AND inbox IS NULL AND blocked=0", "watchlist"),
+        n("status='new' AND inbox IS NULL AND blocked=0 AND later_at IS NULL", "to_sort"),
+        n("status='rejected'", "rejected"), n("status='kept'", "kept")]) + " FROM videos", one=True)
     return {
-        "total": one("SELECT COUNT(*) FROM videos WHERE blocked=0 AND inbox IS NULL"),
-        "inbox": one("SELECT COUNT(*) FROM videos WHERE inbox IS NOT NULL"),
-        "local": one("SELECT COUNT(*) FROM videos WHERE file_path IS NOT NULL"),
-        "rated": one("SELECT COUNT(*) FROM videos WHERE rating>0"),
-        "unrated_local": one("SELECT COUNT(*) FROM videos WHERE file_path IS NOT NULL AND status='new' AND inbox IS NULL"),
-        "later": one("SELECT COUNT(*) FROM videos WHERE later_at IS NOT NULL AND inbox IS NULL AND blocked=0"),
-        "watchlist": one("SELECT COUNT(*) FROM videos WHERE wl_at IS NOT NULL AND inbox IS NULL AND blocked=0"),
-        "to_sort": one("SELECT COUNT(*) FROM videos WHERE status='new' AND inbox IS NULL AND blocked=0 AND later_at IS NULL"),
-        "rejected": one("SELECT COUNT(*) FROM videos WHERE status='rejected'"),
-        "kept": one("SELECT COUNT(*) FROM videos WHERE status='kept'"),
-        "clips": one("SELECT COUNT(*) FROM clips"),
+        **dict(r),
+        "clips": db.q("SELECT COUNT(*) FROM clips", one=True)[0],
         **_to_delete(),
     }
 
@@ -544,8 +552,8 @@ def _to_delete():
     cfg = keep.config()
     nofile = {l["key"] for l in cfg["levels"] if not l.get("file")}
     n = b = 0
-    for r in db.q("SELECT * FROM videos WHERE file_path IS NOT NULL AND favorite=0"):
-        v = db.row_to_dict(r)
+    for r in db.q("SELECT keep, favorite, status, rating, size FROM videos WHERE file_path IS NOT NULL AND favorite=0"):
+        v = dict(r)
         if keep.effective(v, cfg) in nofile or v["status"] == "rejected":
             n += 1
             b += v.get("size") or 0
@@ -1112,7 +1120,20 @@ def _taste_key():
     a = db.q("SELECT MAX(updated_at), COUNT(*), SUM(rating), SUM(favorite) FROM videos", one=True)
     b = db.q("SELECT COUNT(*), MAX(at) FROM video_themes", one=True)
     c = db.q("SELECT COUNT(*), GROUP_CONCAT(level||keywords||unless||examples) FROM themes", one=True)
-    return (tuple(a), tuple(b), hash(c[1]), c[0])
+    e = db.q("SELECT MAX(id) FROM events", one=True)  # updated_at only has whole seconds: two quick edits would look like one
+    return (tuple(a), tuple(b), hash(c[1]), c[0], e[0])
+
+
+_bot_timer = [None]
+
+
+def _sync_bot_soon():
+    """Rewrite the bot's taste notes once, 20 s after the last change (it reads the whole library, ~0.7 s)."""
+    if _bot_timer[0]:
+        _bot_timer[0].cancel()
+    t = _bot_timer[0] = threading.Timer(20, lambda: _sync_bot_safe(_taste_cache["data"]["scores"]))
+    t.daemon = True
+    t.start()
 
 
 def _sync_bot_safe(scores):
@@ -1145,10 +1166,11 @@ def taste_data(stale_ok=False):
     if _taste_cache["key"] != k:
         # nothing computed yet since the app started (or the caller needs fresh numbers): compute now, never answer "empty"
         with _taste_compute:
+            k = _taste_key()  # may have moved on while waiting for another compute
             if _taste_cache["key"] != k:
                 s = taste.compute()
                 _taste_cache.update(key=k, data={"scores": s, "accuracy": taste.accuracy(s), "stats": taste.theme_stats(s)})
-                threading.Thread(target=_sync_bot_safe, args=(s,), daemon=True).start()  # bot reads the new taste
+                _sync_bot_soon()  # bot reads the new taste
     return _taste_cache["data"]
 
 
@@ -1173,10 +1195,16 @@ def taste_half_life(body: dict = Body(...)):
 
 
 @app.get("/api/taste/scores")
-def taste_scores():
-    s = taste_data(stale_ok=True)["scores"]
+def taste_scores(fresh: int = 0, rev: int | None = None):
+    """fresh=1: wait for up-to-date scores (after an edit); else the last ones at once.
+    rev: the version the app already has. Unchanged scores then come back as just {rev, same}."""
+    s = taste_data(stale_ok=not fresh)["scores"]
     lib = {r["id"] for r in db.q("SELECT id FROM videos WHERE inbox IS NULL")}
-    return {k: v for k, v in s.items() if k in lib}  # the Inbox gets its % through /api/inbox
+    s = {k: v for k, v in s.items() if k in lib}  # the Inbox gets its % through /api/inbox
+    if rev is None:
+        return fast(s)
+    now_rev = zlib.crc32(json.dumps(s, separators=(",", ":")).encode())
+    return {"rev": now_rev, "same": True} if now_rev == rev else fast({"rev": now_rev, "scores": s})
 
 
 @app.post("/api/taste/themes")
@@ -1211,9 +1239,9 @@ def taste_rules_run():
 
 @app.get("/api/categories")
 def categories_get():
-    return {"taxonomy": categories.taxonomy(site=True), "counts": categories.counts(), "inbox_counts": categories.counts(inbox=True),
+    return fast({"taxonomy": categories.taxonomy(site=True), "counts": categories.counts(), "inbox_counts": categories.counts(inbox=True),
             "state": categories.state, "visual": categories._visual_cfg(), "groups": categories.GROUP_ORDER,
-            "other": db.q("SELECT COUNT(*) FROM videos WHERE inbox IS NULL AND blocked=0 AND status!='rejected' AND category='Other'", one=True)[0]}
+            "other": db.q("SELECT COUNT(*) FROM videos WHERE inbox IS NULL AND blocked=0 AND status!='rejected' AND category='Other'", one=True)[0]})
 
 
 @app.post("/api/videos/{vid}/cats")
@@ -1457,14 +1485,14 @@ def backup_restored_seen():
 @app.get("/api/inbox")
 def inbox_list(sort: str = "seen", site: str = "", q: str = "", min_seen: int = 0, unsure: int = 0, dead: str = "hide",
                offset: int = 0, limit: int = 60, cat: str = ""):
-    return inbox.listing({"sort": sort, "site": site, "q": q, "min_seen": min_seen, "unsure": unsure, "dead": dead, "cat": cat,
-                          "offset": offset, "limit": min(limit, 200)}, taste_data(stale_ok=True)["scores"])
+    return fast(inbox.listing({"sort": sort, "site": site, "q": q, "min_seen": min_seen, "unsure": unsure, "dead": dead, "cat": cat,
+                          "offset": offset, "limit": min(limit, 200)}, taste_data(stale_ok=True)["scores"]))
 
 
 @app.get("/api/inbox/cats")
 def inbox_cats():
     """Inbox Categories view: each category with its count and 4 pictures."""
-    return inbox.cat_tiles()
+    return fast(inbox.cat_tiles())
 
 
 @app.get("/api/inbox/stats")

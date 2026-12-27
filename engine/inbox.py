@@ -261,12 +261,10 @@ def listing(f, scores):
 
 
 def stats():
-    one = lambda s, a=(): db.q(s, a, one=True)[0]
-    return {"total": one("SELECT COUNT(*) FROM videos WHERE inbox IS NOT NULL"),
-            "details": one("SELECT COUNT(*) FROM videos WHERE inbox IS NOT NULL AND meta_at IS NOT NULL"),
-            "dead": one("SELECT COUNT(*) FROM videos WHERE inbox IS NOT NULL AND link_status='dead'"),
-            "unsure": one("SELECT COUNT(*) FROM videos WHERE inbox IS NOT NULL AND site_unsure=1"),
-            "repeats": one("SELECT COUNT(*) FROM videos WHERE inbox IS NOT NULL AND seen_count>=2"),
+    n = db.q("""SELECT COUNT(*) total, COUNT(meta_at) details, COUNT(CASE WHEN link_status='dead' THEN 1 END) dead,
+                       COUNT(CASE WHEN site_unsure=1 THEN 1 END) unsure, COUNT(CASE WHEN seen_count>=2 THEN 1 END) repeats
+                FROM videos WHERE inbox IS NOT NULL""", one=True)
+    return {**dict(n),
             "sites": [dict(r) for r in db.q("SELECT site, COUNT(*) n, SUM(site_unsure) unsure FROM videos WHERE inbox IS NOT NULL "
                                             "GROUP BY site ORDER BY n DESC")],
             "import": state}

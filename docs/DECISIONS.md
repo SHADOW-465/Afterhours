@@ -69,3 +69,6 @@ Newest at the bottom. Each one is a choice with its reason, so it isn't re-argue
 | 19 Dec | xHamster's category names offered for picking (186 not already in the app); the sorter doesn't use them | He wanted the site's full list; adding them to the sorter would add noise |
 | 19 Dec | ♥ Forever removed from the Decision row (the heart already means best quality); the 3 videos marked Forever were already favourites, so only the mark was cleared | He said Forever is just the favourite |
 | 19 Dec | Space opens a file in VLC; the play button plays inside the app. The key bar is a solid strip with a Show/Hide switch in Settings | His choice, after the first build played everything inside the app |
+| 28 Dec | Keep Electron + FastAPI + React + SQLite; no Rust or Astro rewrite | Measured: saves took about 10 ms. The lag was waiting for the engine before showing a change, and re-scoring everything |
+| 28 Dec | Edits show first and save behind, with rollback | Watchlist took 470 ms to show, the heart (already instant) 63 ms |
+| 28 Dec | No new database index | It only helped after ANALYZE, which itself made the query slower |

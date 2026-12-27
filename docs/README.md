@@ -6,6 +6,9 @@
 | [PRD.md](PRD.md) | Deciding what a feature should do; principles |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Changing code: processes, modules, data model, conventions |
 | [DECISIONS.md](DECISIONS.md) | Before reversing a choice |
+| [AGENTS.md](AGENTS.md) | You are a coding agent: rules, testing, easy mistakes |
+| [ISSUES.md](ISSUES.md) | Known problems and next steps |
+| [CHANGELOG.md](CHANGELOG.md) | What changed, newest first |
 | [BUILD.md](BUILD.md) | Making the installer, moving to a new laptop |
 | [API.md](API.md) | Calling the engine (generated: `python docs/gen_api.py`) |
 

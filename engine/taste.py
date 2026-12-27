@@ -9,7 +9,9 @@ If neither signal says anything useful, the match is None ("not enough info"); n
 import json
 import math
 import re
+import time
 from collections import Counter, defaultdict
+from functools import lru_cache
 
 import db
 
@@ -156,8 +158,13 @@ def video_themes_map(vids_themes, v, ths, text, examples):
     return out
 
 
+@lru_cache(maxsize=60000)
 def _norm_tag(t):
     return re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
+
+
+_TM = {}  # video id -> (what it was made from, its theme matches)
+_COLS = "id, title, tags, note, description, performers, series, category, status, rating"
 
 
 def compute():
@@ -168,7 +175,9 @@ def compute():
     vt = defaultdict(dict)
     for r in db.q("SELECT video_id, theme_id, source FROM video_themes"):
         vt[r["video_id"]][r["theme_id"]] = r["source"]
-    vids = [db.row_to_dict(r) for r in db.q("SELECT * FROM videos WHERE blocked=0")]
+    vids = [{**dict(r), "tags": json.loads(r["tags"] or "[]")} for r in db.q(f"SELECT {_COLS} FROM videos WHERE blocked=0")]
+    _rejected.clear()
+    _rejected.update(v["id"] for v in vids if v["status"] == "rejected")
     try:  # Phase 3: what's said counts too, and how it looks
         import speech
         import visual
@@ -183,9 +192,19 @@ def compute():
         if v["id"] in spoken:
             v["_speech"] = spoken[v["id"]]
     feats, tmaps = {}, {}
-    for v in vids:
+    sig = hash(json.dumps([[t["id"], t["keywords"], t["unless"], t["examples"]] for t in ths]))
+    for n, v in enumerate(vids):
+        if n % 250 == 0:
+            time.sleep(0.001)  # let waiting requests through
         text = _text(v)
-        tm = video_themes_map(vt, v, ths, text, examples)
+        # word matching is the slow half: redo it only for videos whose words, marks or themes changed
+        made_from = (sig, hash(text), tuple(sorted(vt[v["id"]].items())) if v["id"] in vt else ())
+        old = _TM.get(v["id"])
+        if old and old[0] == made_from:
+            tm = old[1]
+        else:
+            tm = video_themes_map(vt, v, ths, text, examples)
+            _TM[v["id"]] = (made_from, tm)
         tmaps[v["id"]] = tm
         feats[v["id"]] = {_norm_tag(t) for t in v["tags"] if t} | {f"theme:{i}" for i in tm} | ({f"cat:{v['category']}"} if v.get("category") and v["category"] != "Other" else set())
     rated = [(v["id"], 1 if v["status"] == "rejected" else v["rating"]) for v in vids if v["rating"] or v["status"] == "rejected"]
@@ -197,8 +216,16 @@ def compute():
     df = Counter(t for f in feats.values() for t in f)
     idf = {t: math.log(1 + len(vids) / (1 + n)) for t, n in df.items()}
     curious = [t for t in ths if t["level"] == "curious" and not t["keywords"]]
+    # Which rated videos have each tag/theme: each video only looks at rated videos it shares something with.
+    weight = {vid: sum(idf[t] for t in f) for vid, f in feats.items()}
+    having = defaultdict(list)
+    for i, (rid, _) in enumerate(rated):
+        for t in feats[rid]:
+            having[t].append(i)
     out = {}
-    for v in vids:
+    for n, v in enumerate(vids):
+        if n % 250 == 0:
+            time.sleep(0.001)
         f = feats[v["id"]]
         tm = tmaps[v["id"]]
         why, pts, pos_n = [], 0.0, 0
@@ -220,14 +247,16 @@ def compute():
                 why.append({"kind": "curious", "text": curious[0]["name"], "how": f"{len(unseen)} tags you've never rated"})
         # neighbours among rated videos (excluding itself)
         sims = []
-        for rid, r in rated:
+        shared = {}
+        for t in f:
+            w = idf[t]
+            for i in having.get(t, ()):
+                shared[i] = shared.get(i, 0.0) + w
+        for i, both in shared.items():
+            rid, r = rated[i]
             if rid == v["id"]:
                 continue
-            g = feats[rid]
-            inter = f & g
-            if not inter:
-                continue
-            s = sum(idf[t] for t in inter) / (sum(idf[t] for t in f | g) or 1)
+            s = both / ((weight[v["id"]] + weight[rid] - both) or 1)
             if s > 0.12:
                 sims.append((s * rw.get(rid, 1.0), rid, r))
         sims.sort(reverse=True)

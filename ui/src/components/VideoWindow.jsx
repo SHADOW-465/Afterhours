@@ -12,7 +12,7 @@ export default function VideoWindow({ v, list, app, onClose, keys }) {
   useEffect(() => { if (app.playOnOpen) app.playOnOpen.current = false; }, []); // eslint-disable-line
   const ids = list && list.length ? list : [v.id];
   const pos = Math.max(0, ids.indexOf(v.id));
-  const go = (d) => { const id = ids[pos + d]; if (id && app.byId[id]) app.openDetail(id, ids); };
+  const go = (d) => { const id = ids[pos + d]; if (id && (app.byId[id] || app.extra[id])) app.openDetail(id, ids); }; // extra = Inbox videos (not in the Library list)
   const close = () => { setLeaving(true); setTimeout(onClose, 140); };
   useEffect(() => {
     if (!keys) return undefined;

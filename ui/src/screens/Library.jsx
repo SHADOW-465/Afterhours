@@ -200,6 +200,7 @@ export default function Library({ app, active, scope }) {
     }
   };
   const listMany = async (which, xs) => {
+    if (xs.length === 1) { const v = app.byId[xs[0]]; if (v) await app.setList(v, which, !(which === "watchlist" ? v.wl_at : v.later_at)); return; }
     const allOn = xs.every((id) => (which === "watchlist" ? app.byId[id]?.wl_at : app.byId[id]?.later_at));
     await bulk({ action: allOn ? `un${which}` : which }, `${allOn ? "Took N off" : "Added N to"} ${which === "watchlist" ? "the watchlist" : "Watch later"}`, xs);
   };

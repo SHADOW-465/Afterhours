@@ -109,6 +109,8 @@ Base: `http://127.0.0.1:47321` (local only). Regenerate with `python docs/gen_ap
 | POST | `/api/links/parse` |  |
 | POST | `/api/links/add` |  |
 | POST | `/api/meta/retry` |  |
+| POST | `/api/meta/retry-vpn` | After turning a VPN on: try every link set aside as 'needs VPN' again. |
+| POST | `/api/videos/{vid}/refetch` | Get this video's picture and details again, now. |
 
 ## storage: where the Afterhours folder lives
 
@@ -166,7 +168,7 @@ Base: `http://127.0.0.1:47321` (local only). Regenerate with `python docs/gen_ap
 | GET | `/api/taste` |  |
 | POST | `/api/taste/drift/dismiss` |  |
 | POST | `/api/taste/half-life` |  |
-| GET | `/api/taste/scores` |  |
+| GET | `/api/taste/scores` | fresh=1: wait for up-to-date scores (after an edit); else the last ones at once. |
 | POST | `/api/taste/themes` |  |
 | DELETE | `/api/taste/themes/{tid}` |  |
 | POST | `/api/taste/tag` |  |

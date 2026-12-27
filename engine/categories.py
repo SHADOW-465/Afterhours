@@ -421,10 +421,17 @@ def set_main(vid, cat):
 def cats_map(ids=None):
     """{video_id: [{c, src}]} without the 'no' rows."""
     out = {}
-    for r in db.q("SELECT video_id, cat, src FROM video_cats WHERE src!='no' ORDER BY video_id, score DESC"):
-        out.setdefault(r["video_id"], []).append({"c": r["cat"], "src": r["src"]})
     if ids is not None:
-        out = {k: out[k] for k in ids if k in out}
+        ids = list(ids)
+        rows = []
+        for i in range(0, len(ids), 500):
+            part = ids[i:i + 500]
+            rows += db.q(f"SELECT video_id, cat, src FROM video_cats WHERE src!='no' AND video_id IN ({','.join('?' * len(part))}) "
+                         "ORDER BY video_id, score DESC", tuple(part))
+    else:
+        rows = db.q("SELECT video_id, cat, src FROM video_cats WHERE src!='no' ORDER BY video_id, score DESC")
+    for r in rows:
+        out.setdefault(r["video_id"], []).append({"c": r["cat"], "src": r["src"]})
     return out
 
 

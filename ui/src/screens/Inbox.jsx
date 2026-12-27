@@ -48,8 +48,10 @@ export default function Inbox({ app, active }) {
   const act = async (action, ids, quiet) => {
     ids = ids || [...sel];
     if (!ids.length) return;
-    await api.post("/api/inbox/act", { ids, action });
+    // gone from the list at once; if saving fails, the list is read again
     setItems((xs) => xs.filter((x) => !ids.includes(x.id))); setTotal((t) => t - ids.length); setSel((s) => { const n = new Set(s); ids.forEach((i) => n.delete(i)); return n; });
+    try { await api.post("/api/inbox/act", { ids, action }); }
+    catch (e) { app.toast(`Couldn't save: ${e.message}`); load(false); return; }
     if (!quiet) app.toast(`${ACTS[action]} · ${ids.length}`);
     loadStats(); app.loadVideos(); app.loadStats();
   };

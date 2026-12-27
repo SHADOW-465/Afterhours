@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, shell } from "./api";
 import { Icon } from "./components/Icons";
 import Home from "./screens/Home";
@@ -66,12 +66,16 @@ export default function App() {
     window.addEventListener("keydown", key);
     return () => { clearInterval(t); ["mousemove", "keydown", "mousedown", "wheel"].forEach((ev) => window.removeEventListener(ev, poke, true)); window.removeEventListener("keydown", key); };
   }, [pinInfo]);
-  const loadTaste = useCallback((n = 0) => api.get("/api/taste/scores").then((d) => {
-    setTaste(d);
-    if (!Object.keys(d).length && n < 6) setTimeout(() => loadTaste(n + 1), 3000);  // engine still starting: ask again
+  // Match scores. The first call takes the last known ones at once; after a change we wait for the new ones.
+  // `rev` = the version we already have: unchanged scores come back as just "same", so nothing redraws.
+  const tasteRev = useRef(0);
+  const loadTaste = useCallback((n = 0) => api.get(`/api/taste/scores?rev=${tasteRev.current}&fresh=${tasteRev.current ? 1 : 0}`).then((d) => {
+    if (d.same) return;
+    if (!Object.keys(d.scores).length) { if (n < 6) setTimeout(() => loadTaste(n + 1), 3000); return; }  // engine still starting: ask again
+    tasteRev.current = d.rev; setTaste(d.scores);
   }).catch(() => { if (n < 6) setTimeout(() => loadTaste(n + 1), 3000); }), []);
-  // Re-score shortly after anything changes (ratings, tags, themes). The engine caches, so this is cheap.
-  useEffect(() => { const t = setTimeout(loadTaste, 1200); return () => clearTimeout(t); }, [videos, loadTaste]);
+  // Re-score shortly after anything changes (ratings, tags, themes).
+  useEffect(() => { const t = setTimeout(() => loadTaste(), 700); return () => clearTimeout(t); }, [videos, loadTaste]);
   useEffect(() => { api.get("/api/keep").then(setKeepCfg).catch(() => {}); }, []);
   const [cmdk, setCmdk] = useState(false);
   const [modal, setModal] = useState(false);
@@ -95,8 +99,26 @@ export default function App() {
   const lastMediaDone = useRef(-1);
 
   // ---------- data ----------
-  const loadVideos = useCallback(() => api.get("/api/videos").then(setVideos), []);
-  const loadStats = useCallback(() => api.get("/api/stats").then(setStats), []);
+  // Full reload of the Library. Calls that arrive while one is running share a single follow-up reload,
+  // and an answer that was read before your latest edit is dropped, so it can't put an old value back on screen.
+  const vload = useRef({ busy: null, next: null });
+  const editN = useRef(0);
+  const loadVideos = useCallback(() => {
+    const L = vload.current;
+    if (L.busy) { L.next = L.next || L.busy.catch(() => {}).then(() => { L.next = null; return loadVideos(); }); return L.next; }
+    const read = async (tries) => {
+      const at = editN.current;
+      const list = await api.get("/api/videos");
+      if (editN.current !== at && tries < 3) return read(tries + 1);
+      setVideos(list);
+      return undefined;
+    };
+    L.busy = read(0).finally(() => { L.busy = null; });
+    return L.busy;
+  }, []);
+  // Sidebar counts: once, shortly after the last change
+  const statsT = useRef(null);
+  const loadStats = useCallback(() => { clearTimeout(statsT.current); statsT.current = setTimeout(() => api.get("/api/stats").then(setStats).catch(() => {}), 250); }, []);
   useEffect(() => {
     loadVideos(); loadStats();
     api.get("/api/fields").then(setFields);
@@ -107,8 +129,9 @@ export default function App() {
   useEffect(() => {
     const t = setInterval(async () => {
       try {
+        if (document.hidden) return;
         const j = await api.get("/api/jobs");
-        setJobs(j);
+        setJobs((was) => (JSON.stringify(was) === JSON.stringify(j) ? was : j)); // same as last time: nothing redraws
         const done = j.media.done + j.downloads.filter((d) => d.status === "done").length;
         if (lastMediaDone.current !== -1 && done !== lastMediaDone.current) { loadVideos(); loadStats(); }
         lastMediaDone.current = done;
@@ -123,6 +146,32 @@ export default function App() {
     setExtra((e) => (e[v.id] ? { ...e, [v.id]: { ...e[v.id], ...v } } : e));
   };
 
+  // ---------- instant edits ----------
+  // Show the change now, save it behind. Saves for one video run in order; if one fails, the old value comes back.
+  const patchLocal = useCallback((id, p) => {
+    editN.current += 1;
+    setVideos((vs) => vs.map((x) => (x.id === id ? { ...x, ...p } : x)));
+    setExtra((e) => (e[id] ? { ...e, [id]: { ...e[id], ...p } } : e));
+  }, []);
+  const saves = useRef({});
+  const optimistic = async (v, p, send) => {
+    const s = (saves.current[v.id] = saves.current[v.id] || { n: 0, last: Promise.resolve() });
+    const mine = ++s.n;
+    patchLocal(v.id, p);
+    const job = s.last.catch(() => {}).then(send);
+    s.last = job;
+    try {
+      const nv = await job;
+      editN.current += 1;
+      if (s.n === mine) replace(nv); // a newer click on this video is still saving: its answer has everything
+      return nv;
+    } catch (e) {
+      patchLocal(v.id, Object.fromEntries(Object.keys(p).map((k) => [k, v[k]])));
+      throw e;
+    }
+  };
+  const nowS = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace("T", " "); };
+
   // ---------- toast ----------
   const toast = useCallback((msg, undo, label) => {
     setToastS({ msg, undo, label });
@@ -131,10 +180,17 @@ export default function App() {
   }, []);
 
   // ---------- actions ----------
-  const edit = useCallback(async (id, field, value) => {
-    try { replace(await api.patch(`/api/videos/${id}`, { [field]: value })); loadStats(); }
+  const edit = async (id, field, value) => {
+    const v = byId[id] || extra[id] || { id };
+    const p = field.startsWith("custom.") ? { custom: { ...(v.custom || {}), [field.slice(7)]: value } } : { [field]: value };
+    try { await optimistic(v, p, () => api.patch(`/api/videos/${id}`, { [field]: value })); loadStats(); }
     catch (e) { toast(`Couldn't save: ${e.message}`); }
-  }, [loadStats, toast]);
+  };
+  const setCat = async (v, cat, on) => {
+    const cats = (v.cats || []).filter((x) => x.c !== cat), no = (v.cats_no || []).filter((x) => x !== cat);
+    try { await optimistic(v, { cats: on ? [...cats, { c: cat, src: "manual" }] : cats, cats_no: on === false ? [...no, cat] : no }, () => api.post(`/api/videos/${v.id}/cats`, { cat, on })); loadCats(); }
+    catch (e) { toast(`Couldn't save: ${e.message}`); }
+  };
 
   const afterRate = useRef(null);
   const decide = useCallback(async (v, action, rating, days) => {
@@ -167,9 +223,8 @@ export default function App() {
   // ---------- the one set of actions every screen uses ----------
   const rate = async (v, n, opts = {}) => {
     try {
-      const nv = await api.post(`/api/videos/${v.id}/decide`, { action: "keep", rating: n });
-      replace(nv); loadStats();
-      if (v.inbox != null) loadVideos();
+      const nv = await optimistic(v, { rating: n, status: "kept" }, () => api.post(`/api/videos/${v.id}/decide`, { action: "keep", rating: n }));
+      loadStats();
       const key = nv.keep || suggestedKeep(keepCfg, nv);
       if (!opts.quiet) toast(`${n}★${key ? ` · ${levelOf(keepCfg, key)?.label || key}` : ""}`);
       if (key && key !== "reject" && !opts.quiet) await followFile(nv, key, keepCfg);
@@ -179,26 +234,28 @@ export default function App() {
   const setDecision = async (v, key, opts = {}) => {
     if (key === "reject") { decide(v, "reject"); return; }
     try {
-      const nv = await api.post(`/api/videos/${v.id}/decision`, { value: key });
-      replace(nv); loadStats();
-      if (v.inbox != null) loadVideos();
+      const p = key === "sort" ? { status: "new", keep: null } : { keep: key, status: ["new", "rejected"].includes(v.status) ? "kept" : v.status };
+      const nv = await optimistic(v, p, () => api.post(`/api/videos/${v.id}/decision`, { value: key }));
+      loadStats();
       if (key !== "sort" && !opts.quiet) { toast(levelOf(keepCfg, key)?.label || key); await followFile(nv, key, keepCfg); }
       if (key === "sort" && !opts.quiet) toast("Decision cleared · back in Review");
     } catch (e) { toast(e.message); }
   };
   const setList = async (v, which, on, days) => {
     try {
-      const nv = await api.post(`/api/videos/${v.id}/decide`, { action: on ? which : `un${which}`, days });
-      replace(nv); loadStats();
-      if (v.inbox != null) loadVideos();
+      const p = which === "watchlist" ? { wl_at: on ? nowS() : null } : { later_at: on ? nowS() : null, ...(on ? {} : { later_until: null }) };
+      await optimistic(v, p, () => api.post(`/api/videos/${v.id}/decide`, { action: on ? which : `un${which}`, days }));
+      loadStats();
       toast(`${on ? "Added to" : "Taken off"} ${which === "watchlist" ? "the watchlist" : "Watch later"}`);
     } catch (e) { toast(e.message); }
   };
   const putFolder = async (fid, ids, on = true) => {
-    await api.post(`/api/folders/${fid}/items`, { ids, on });
     const f = folders.find((x) => x.id === fid);
+    editN.current += 1;
     setVideos((vs) => vs.map((x) => (ids.includes(x.id) ? { ...x, folders: on ? [...new Set([...(x.folders || []), fid])] : (x.folders || []).filter((y) => y !== fid) } : x)));
     setExtra((e) => { const n = { ...e }; ids.forEach((id) => { if (n[id]) n[id] = { ...n[id], folders: on ? [...new Set([...(n[id].folders || []), fid])] : (n[id].folders || []).filter((y) => y !== fid) }; }); return n; });
+    try { await api.post(`/api/folders/${fid}/items`, { ids, on }); editN.current += 1; }
+    catch (e) { toast(`Couldn't save: ${e.message}`); loadVideos(); return; }
     loadFolders();
     toast(`${on ? "Added" : "Taken"} ${ids.length > 1 ? `${ids.length} videos` : ""} ${on ? "to" : "out of"} “${f?.name || "folder"}”`.replace("  ", " "));
   };
@@ -256,12 +313,11 @@ export default function App() {
     replace(await api.patch(`/api/videos/${v.id}`, { keep: key }));
     if (key) await followFile(v, key, keepCfg);
   }, [keepCfg, followFile]); // eslint-disable-line
-  const toggleFav = useCallback(async (v) => {
+  const toggleFav = async (v) => {
     const on = !v.favorite;
-    replace({ ...v, favorite: on ? 1 : 0, fav_at: on ? new Date().toISOString() : null });
-    try { replace(await api.patch(`/api/videos/${v.id}`, { favorite: on ? 1 : 0 })); toast(on ? `♥ ${v.id} added to favourites` : `${v.id} removed from favourites`); }
-    catch (e) { replace(v); toast(e.message); }
-  }, [toast]); // eslint-disable-line
+    try { await optimistic(v, { favorite: on ? 1 : 0, fav_at: on ? nowS() : null }, () => api.patch(`/api/videos/${v.id}`, { favorite: on ? 1 : 0 })); toast(on ? `♥ ${v.id} added to favourites` : `${v.id} removed from favourites`); }
+    catch (e) { toast(e.message); }
+  };
 
   const undo = useCallback(async () => {
     const r = await api.post("/api/undo");
@@ -341,8 +397,8 @@ export default function App() {
 
   const app = {
     videos, byId, fields, setFields, views, setViews, stats, jobs, edit, decide, play, download, toast, go,
-    openDetail, loadVideos, loadStats, replace, undo, api, tweaks, setTweaks, ACCENTS, setModal, libView, setLibView, findsCount, setFindsCount, railOpen, setRailOpen, fs, openAddLinks: (t) => setAddLinks(t || ""), loadJobs, setTaste, findsTab, setFindsTab, openFind: (m, q) => setFindWin({ m: m || "ask", q: q || "" }), askList, setAskList, pinInfo, setPinInfo, lock: () => setLocked(true), taste, loadTaste, keepCfg, setKeepCfg, setKeep, followFile, syncChrome, toggleFav, openAnalyser: () => setAnalyser(true), clip: (v, then) => setClipV({ v, then }), reviewFocus, setReviewFocus, cats, loadCats,
-    rate, setDecision, setList, folders, loadFolders, putFolder, newFolder, openPage, playOnOpen, screen, showKeys, setShowKeys, inboxFind, setInboxFind,
+    openDetail, extra, loadVideos, loadStats, replace, undo, api, tweaks, setTweaks, ACCENTS, setModal, libView, setLibView, findsCount, setFindsCount, railOpen, setRailOpen, fs, openAddLinks: (t) => setAddLinks(t || ""), loadJobs, setTaste, findsTab, setFindsTab, openFind: (m, q) => setFindWin({ m: m || "ask", q: q || "" }), askList, setAskList, pinInfo, setPinInfo, lock: () => setLocked(true), taste, loadTaste, keepCfg, setKeepCfg, setKeep, followFile, syncChrome, toggleFav, openAnalyser: () => setAnalyser(true), clip: (v, then) => setClipV({ v, then }), reviewFocus, setReviewFocus, cats, loadCats,
+    rate, setDecision, setList, setCat, folders, loadFolders, putFolder, newFolder, openPage, playOnOpen, screen, showKeys, setShowKeys, inboxFind, setInboxFind,
   };
   const favCount = videos.filter((v) => v.favorite).length;
   const overlay = locked || !!findWin || cmdk || !!detailId || modal || addLinks !== null || !!dlPick || analyser;
@@ -406,7 +462,7 @@ export default function App() {
 
       <main id="main">
         {screen !== "browser" && <button className={`rail-peek ${railOpen ? "" : "on"}`} title="Show menu (Ctrl [)" onClick={() => setRailOpen(true)}><Icon n="menu" /></button>}
-        {mounted.map((id) => <div key={id} className="scr-keep" hidden={id !== screen}>{render(id)}</div>)}
+        {mounted.map((id) => <div key={id} className="scr-keep" hidden={id !== screen}><KeptScreen on={id === screen} render={() => render(id)} /></div>)}
       </main>
       <KeyBar screen={screen} win={!!detailV} show={showKeys} />
 
@@ -429,6 +485,9 @@ export default function App() {
     </div>
   );
 }
+
+/** A screen you've left keeps its state but doesn't redraw until you come back; then it draws once with the latest data. */
+const KeptScreen = memo(function KeptScreen({ render }) { return render(); }, (was, is) => !was.on && !is.on);
 
 /** The keys for what's on screen, always at the bottom. */
 function KeyBar({ screen, win, show }) {

@@ -96,7 +96,7 @@ export default function VideoPanel({ v, app, nav, keys, banner, onDecided, onClo
   const tax = app.cats?.taxonomy || [];
   const have = v.cats || [];
   const catOpts = useMemo(() => tax.filter((c) => !have.some((h) => h.c === c.name)).map((c) => ({ value: c.name, label: c.name, group: c.group, hint: c.group })), [tax, have]);
-  const setCat = async (cat, on) => { app.replace(await api.post(`/api/videos/${v.id}/cats`, { cat, on })); app.loadCats?.(); };
+  const setCat = (cat, on) => app.setCat(v, cat, on);
 
   const text = (k, multi, ph) => <EditText key={v.id + k} value={v[k] || ""} multi={multi} placeholder={ph || ""} onSave={(x) => app.edit(v.id, k, x)} />;
 

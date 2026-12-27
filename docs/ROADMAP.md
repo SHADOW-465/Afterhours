@@ -153,6 +153,16 @@ His answers (19 Dec): one field "Decision" · keep Watchlist and Watch later sep
 - [ ] Find full version: folder kept out of Home/Library + list of short links (<4 min) to mark in bulk
 - [ ] Finds, Taste, Guide move into Settings; Ask, Add links, Sync from Chrome, Columns, Fields into "More"
 
+## Phase 13: Speed (28 Dec 2026)
+- [x] Safety backup (`data/safety-backups/`), measured on a copy, flame graphs before/after (`perf/flamegraph.html`)
+- [x] Instant edits with rollback, saves in click order, one shared reload
+- [x] Match scores: remembered theme matches + lookup of shared tags (6.2 s to 1.2 s, identical scores), fresh % arrives by itself
+- [x] Faster Library / Inbox / counts requests; hidden screens don't redraw
+- [x] Inbox Next / Previous in the video window
+- [x] CHANGELOG.md, ISSUES.md, AGENTS.md
+- [ ] Draw fewer cards on first opening (ISSUES 8)
+- [ ] Downloads at the same time: setting 1 to 10 (ISSUES 1)
+
 ## Next ideas (not promised)
 - [ ] Learn theme weights from ratings once ~150 ratings exist
 - [ ] Discovery for sites other than xHamster / xMegaDrive (check each site's page format)
