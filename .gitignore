@@ -1,0 +1,31 @@
+# Private: library, thumbnails, taste notes, logs, backups. Never commit.
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Generated / third-party
+node_modules/
+**/node_modules/
+ui/dist/
+__pycache__/
+*.pyc
+graphify-out/
+shell/adblock-full.bin
+*.log
+npm-debug.log*
+.DS_Store
+*.local
+.vscode/*
+!.vscode/extensions.json
+
+# Installer / local build output
+build/
+dist-installer/
+shell/build-res/
+
+# Guide screenshots can show titles from the real library
+ui/public/guide/
+
+# Local launcher that may point at this machine
+Afterhours.vbs

@@ -1,0 +1,89 @@
+{
+  "name": "afterhours",
+  "version": "1.0.1",
+  "description": "Afterhours: private video library",
+  "main": "loader.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "keywords": [],
+  "author": "Showmik",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.20.3"
+  },
+  "productName": "Afterhours",
+  "build": {
+    "appId": "Afterhours.PrivateLibrary",
+    "productName": "Afterhours",
+    "copyright": "Private",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "../dist-installer",
+      "buildResources": "build-res"
+    },
+    "files": [
+      "loader.js",
+      "main.js",
+      "preload.js",
+      "icon.ico",
+      "package.json"
+    ],
+    "asar": true,
+    "extraResources": [
+      {
+        "from": "../engine",
+        "to": "engine",
+        "filter": [
+          "**/*.py",
+          "requirements.txt"
+        ]
+      },
+      {
+        "from": "../ui/dist",
+        "to": "ui/dist"
+      },
+      {
+        "from": "../build/python",
+        "to": "python"
+      },
+      {
+        "from": "../build/ffmpeg",
+        "to": "ffmpeg"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico",
+      "executableName": "Afterhours"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Afterhours",
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "installerHeaderIcon": "icon.ico",
+      "uninstallDisplayName": "Afterhours",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Afterhours Setup ${version}.${ext}",
+      "runAfterFinish": true
+    }
+  }
+}

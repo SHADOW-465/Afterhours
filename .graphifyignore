@@ -1,0 +1,20 @@
+# Private: the user's library, thumbnails, taste notes, logs, backups. Never index.
+data/
+# Generated / third-party
+node_modules/
+**/node_modules/
+ui/dist/
+ui/public/
+__pycache__/
+*.pyc
+graphify-out/
+shell/adblock-full.bin
+*.ico
+*.png
+*.jpg
+*.webp
+*.mp4
+*.mkv
+build/
+dist-installer/
+shell/build-res/

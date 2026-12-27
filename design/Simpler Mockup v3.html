@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Afterhours — Simpler mockup v3</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0c0b0a;--panel:#141311;--raise:#1b1917;--raise2:#23211e;--line:#2b2825;--line2:#3a3632;--ink:#f4efe8;--ink2:#cfc8bf;--muted:#8f877d;--faint:#5e5851;
+--accent:#c6f432;--accent-ink:#151a02;--good:#5fd38d;--bad:#ff5d5d;--warn:#f2c14e;--link:#8fb3ff;
+--display:"Bricolage Grotesque Variable","Bricolage Grotesque","Segoe UI Variable Display","Segoe UI",sans-serif;--ui:"Instrument Sans","Segoe UI Variable Text","Segoe UI",sans-serif;--mono:"JetBrains Mono",Consolas,monospace;--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--ui);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.mono{font-family:var(--mono)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--line2);border-radius:10px;border:3px solid var(--bg)}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);height:100vh}
+/* rail */
+.rail{border-right:1px solid var(--line);padding:18px 10px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+.brand{font-family:var(--display);font-weight:800;font-size:21px;letter-spacing:-.02em;padding:2px 10px 18px;display:flex;align-items:center;gap:8px}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.nav{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:9px;color:var(--muted);font-weight:500;width:100%;text-align:left}
+.nav:hover{background:var(--raise);color:var(--ink)}.nav.on{background:var(--raise2);color:var(--ink)}
+.nav .k{margin-left:auto;font:500 11.5px var(--mono);color:var(--faint)}.nav .k.hot{background:var(--accent);color:var(--accent-ink);padding:1px 7px;border-radius:20px}
+.nav svg{width:18px;height:18px;flex:none}
+.rsec{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding:18px 10px 6px;display:flex;align-items:center}
+.rsec button{margin-left:auto;color:var(--muted);font-size:16px;line-height:1}
+.nav.f{padding:7px 10px;font-size:13.5px}.nav.f .dot{width:8px;height:8px;border-radius:3px;flex:none}
+.rail .foot{margin-top:auto;padding:12px 10px 0;font-size:11.5px;color:var(--faint)}
+/* main */
+main{overflow:auto;position:relative}
+.screen{display:none;padding:26px 32px 110px;max-width:1500px}.screen.on{display:block}
+.top{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-family:var(--display);font-size:34px;letter-spacing:-.025em;margin:0;line-height:1.05}
+.sub{color:var(--muted);font-size:13.5px;margin-top:4px}
+.sp{flex:1}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
+.seg button{padding:7px 13px;border-radius:8px;color:var(--muted);font-weight:500;white-space:nowrap}.seg button.on{background:var(--raise2);color:var(--ink)}
+.seg button .n{font:11.5px var(--mono);color:var(--faint);margin-left:6px}.seg button.on .n{color:var(--accent)}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:9px;border:1px solid var(--line2);background:var(--raise);font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}.btn.ghost:hover{color:var(--ink);background:var(--raise)}
+.btn.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent);background:transparent}
+.btn svg{width:16px;height:16px}
+.search{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 12px;height:38px;min-width:260px}
+.search input{background:none;border:0;outline:0;width:100%}.search svg{width:15px;height:15px;color:var(--faint)}
+kbd{font:10.5px var(--mono);padding:1px 5px;border:1px solid var(--line2);border-radius:4px;color:var(--muted)}
+.note{font-size:12px;color:var(--faint)}
+.sample{font:10px var(--mono);letter-spacing:.06em;color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);padding:1px 6px;border-radius:5px;text-transform:uppercase}
+/* thumbnail placeholder */
+.ph{position:relative;background:linear-gradient(135deg,var(--h1),var(--h2));overflow:hidden}
+.ph::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,#ffffff07 0 12px,transparent 12px 24px)}
+.ph .tag{position:absolute;left:8px;top:8px;font:600 10.5px var(--ui);padding:2px 7px;border-radius:6px;background:#000b;z-index:1}
+.ph .tag.file{color:var(--good)}.ph .tag.link{color:var(--link)}
+.ph .dur{position:absolute;right:8px;bottom:8px;font:11px var(--mono);background:#000c;padding:1px 6px;border-radius:5px;z-index:1}
+/* ---------- the ONE video panel (Home card + floating window) ---------- */
+.vp{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.vp-l{padding:18px;display:flex;flex-direction:column;gap:12px;border-right:1px solid var(--line);min-width:0}
+.vp-video{aspect-ratio:16/9;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+.vp-video .play{width:64px;height:64px;border-radius:50%;background:#000a;display:grid;place-items:center;z-index:1}
+.vp-video .play svg{width:26px;height:26px;margin-left:3px}
+.vp-video .scrub{position:absolute;left:12px;right:12px;bottom:12px;height:4px;border-radius:2px;background:#ffffff30;z-index:1}
+.vp-video .scrub i{position:absolute;inset:0 62% 0 0;background:var(--accent);border-radius:2px}
+.vp-acts{display:flex;gap:8px;flex-wrap:wrap}
+.vp-r{padding:18px 20px;display:flex;flex-direction:column;gap:14px;min-width:0;overflow:auto}
+.vp-title{font-family:var(--display);font-size:22px;line-height:1.15;letter-spacing:-.015em;margin:0}
+.vp-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:13px}
+.vp-meta .m{font:12px var(--mono);background:var(--raise2);color:var(--accent);padding:1px 7px;border-radius:6px}
+.row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center}
+.row>label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.stars{display:flex;gap:2px}.stars button{font-size:26px;line-height:1;color:var(--line2);padding:0 1px;transition:transform .1s}
+.stars button.on{color:var(--accent)}.stars button:hover{transform:scale(1.12)}
+.heart{font-size:22px;color:var(--faint);margin-left:10px}.heart.on{color:#ff4d7d}
+.dec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.dec button{padding:8px 6px;border-radius:9px;border:1px solid var(--line2);font-size:13px;font-weight:500;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dec button small{display:block;font:10.5px var(--mono);color:var(--faint)}
+.dec button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink)}
+.dec button.on.x{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 6px 3px 10px;border-radius:99px;border:1px solid var(--line2);font-size:12.5px;background:var(--raise)}
+.chip.auto{border-style:dashed;background:transparent;color:var(--ink2)}
+.chip.fold{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.chip button{width:17px;height:17px;border-radius:50%;color:var(--faint);display:grid;place-items:center;font-size:12px}.chip button:hover{background:var(--line);color:var(--ink)}
+.adder{position:relative}
+.adder input{background:transparent;border:1px dashed var(--line2);border-radius:99px;padding:4px 10px;width:150px;font-size:12.5px;outline:0}
+.adder input:focus{border-color:var(--accent);border-style:solid;width:220px}
+.pop{position:absolute;z-index:30;left:0;top:calc(100% + 6px);width:300px;max-height:300px;overflow:auto;background:#1d1b18;border:1px solid var(--line2);border-radius:12px;box-shadow:0 20px 50px #000a;padding:6px;display:none}
+.pop.on{display:block}
+.vp-r .pop{left:auto;right:0}
+.pop .g{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding:8px 8px 4px}
+.pop button{display:flex;width:100%;text-align:left;padding:6px 8px;border-radius:7px;font-size:13px;gap:8px}
+.pop button:hover,.pop button.hi{background:var(--raise2)}.pop button small{margin-left:auto;color:var(--faint);font-size:11px}
+.pop button b{color:var(--accent);font-weight:600}
+.more{border-top:1px solid var(--line);padding-top:10px}
+.more summary{cursor:pointer;color:var(--muted);font-size:13px;list-style:none}.more summary::before{content:"▸ ";}.more[open] summary::before{content:"▾ "}
+.more .grid2{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px 10px;margin-top:10px;align-items:center}
+.more label{font-size:12px;color:var(--faint)}
+.in{background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:6px 9px;width:100%;outline:0;font-size:13px}.in:focus{border-color:var(--accent)}
+.vp-foot{display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--line);grid-column:1/-1;background:var(--bg);flex-wrap:wrap}
+.vp-foot .keys{display:flex;gap:12px;flex-wrap:wrap;color:var(--faint);font-size:12px}
+.why{font-size:12.5px;color:var(--muted)}
+/* home */
+.home-h{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.upnext{margin-top:18px}
+.upnext h3,.shelf h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mini{border-radius:10px;overflow:hidden;border:1px solid var(--line);cursor:pointer;background:var(--panel);text-align:left}
+.mini .ph{aspect-ratio:16/9}.mini div.t{padding:6px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}
+.mini:hover{border-color:var(--muted)}
+.shelf{margin-bottom:26px}
+.done{padding:60px;text-align:center;color:var(--muted);border:1px dashed var(--line2);border-radius:18px}
+/* library */
+.fbar{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;overflow:hidden;padding:10px 0 14px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.fsel{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--muted);white-space:nowrap;flex:none}
+.fsel b{color:var(--ink);font-weight:500}.fsel.set{border-color:var(--accent)}.fsel.set b{color:var(--accent)}
+.fsel::after{content:"▾";font-size:10px;color:var(--faint)}
+.fbar .count{margin-left:auto;font-size:12.5px;color:var(--faint);white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);cursor:pointer;position:relative;transition:border-color .15s}
+.card:hover{border-color:var(--line2)}.card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.card .ph{aspect-ratio:16/9}
+.card .pick{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;border:2px solid #fff9;background:#0007;z-index:2;display:grid;place-items:center;font-size:13px;color:var(--accent-ink)}
+.card.sel .pick{background:var(--accent);border-color:var(--accent)}
+.card .b{padding:9px 11px;display:flex;flex-direction:column;gap:3px}
+.card .t{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .s{display:flex;gap:8px;font-size:12px;color:var(--muted);align-items:center;min-width:0}
+.card .s .st{color:var(--accent);letter-spacing:1px}.card .s .d{margin-left:auto;font:11px var(--mono);white-space:nowrap}
+.dpill{font-size:11px;padding:0 6px;border-radius:5px;background:var(--raise2);color:var(--ink2);white-space:nowrap}
+.dpill.keep{color:var(--good)}.dpill.link{color:var(--link)}.dpill.sort{color:var(--warn)}.dpill.no{color:var(--bad)}
+table.lt{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.lt th{text-align:left;font-weight:500;color:var(--faint);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;padding:8px;border-bottom:1px solid var(--line)}
+.lt td{padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lt tr{cursor:pointer}.lt tr:hover td{background:var(--raise)}.lt tr.sel td{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.bulk{position:fixed;left:calc(220px + 50% - 110px);transform:translateX(-50%) translateY(120px);bottom:22px;background:#1d1b18;border:1px solid var(--line2);border-radius:14px;padding:8px;display:flex;gap:6px;align-items:center;box-shadow:0 20px 60px #000c;transition:transform .25s var(--ease);z-index:20;white-space:nowrap}
+.bulk.on{transform:translateX(-50%) translateY(0)}
+.bulk .n{padding:0 10px;font-weight:600}
+/* window */
+.scrim{position:fixed;inset:0;background:#000a;z-index:40;display:none}.scrim.on{display:block}
+.win{position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1240px,95vw);max-height:92vh;display:none;flex-direction:column}
+.win.on{display:flex}
+.win-h{display:flex;align-items:center;gap:10px;padding:0 4px 10px;color:var(--muted);font-size:13px}
+.win-h .x{margin-left:auto}
+.win .vp{max-height:calc(92vh - 46px)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(90px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-weight:500;transition:transform .25s var(--ease);z-index:60}
+.toast.on{transform:translateX(-50%) translateY(0)}
+/* explainer */
+.explain{position:fixed;right:18px;top:12px;width:320px;background:#1d1b18;border:1px solid var(--line2);border-radius:14px;padding:14px 16px;z-index:35;font-size:12.5px;color:var(--ink2);box-shadow:0 16px 40px #0009}
+.explain b{color:var(--ink)}.explain h4{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--warn)}
+.explain ul{margin:6px 0 0;padding-left:16px}.explain li{margin:3px 0}
+.explain .hide{position:absolute;right:10px;top:8px;color:var(--faint)}
+.explain.min{width:auto;padding:7px 12px;cursor:pointer}.explain.min ul,.explain.min>b,.explain.min .hide{display:none}.explain.min h4{margin:0}
+.ffv{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+@media (max-width:1100px){.vp{grid-template-columns:1fr}.vp-l{border-right:0;border-bottom:1px solid var(--line)}}
+</style></head><body>
+<div class="app">
+  <nav class="rail" id="rail"></nav>
+  <main id="main">
+    <section class="screen" id="s-home"></section>
+    <section class="screen" id="s-library"></section>
+    <section class="screen" id="s-browser"><div class="top"><div><h1>Browser</h1><div class="sub">Stays exactly as it is now: your tabs, with the same ✓ / ★ badges on videos you already have.</div></div></div><div class="done">Browser tabs (unchanged)</div></section>
+    <section class="screen" id="s-settings"><div class="top"><div><h1>Settings</h1><div class="sub">Look &amp; keys · Sorting · Decisions &amp; storage · Categories · Transcripts · <b>Finds</b> · <b>Taste</b> · <b>Guide</b> · Folders &amp; downloads · Privacy · Backup</div></div></div><div class="done">Finds, Taste and Guide move in here. They keep working in the background; they just stop taking space in the menu.</div></section>
+  </main>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="win" id="win"></div>
+<div class="bulk" id="bulk"></div>
+<div class="toast" id="toast"></div>
+<div class="explain" id="explain"></div>
+<script>
+const CATS = {"Production": ["3D", "Amateur", "Behind the Scenes", "Caption", "Cartoon", "Close-up", "Compilation", "Erotica", "Funny", "Gonzo", "Hentai", "Homemade", "Interactive", "JAV", "PMV", "POV", "Pornstar", "Retro", "Show", "Softcore", "Story", "Uncensored", "Vintage", "Webcam"], "Actions": ["69", "Anal", "Anal Masturbation", "Ass Licking", "Ass to Mouth", "Blowbang", "Blowjob", "Brutal Sex", "Bukkake", "Cowgirl", "Creampie", "Cum Swallowing", "Cum in Mouth", "Cum on Feet", "Cum on Tits", "Cumshot", "Cumswap", "Cunnilingus", "Deep Throat", "Dirty Talk", "Doggy Style", "Double Penetration", "Dry Humping", "Eating Pussy", "Edging", "Extreme Insertion", "Face Fuck", "Facesitting", "Facial", "Female Masturbation", "Fingering", "Fisting", "Flashing", "Footjob", "Foreplay", "Gaping", "Handjob", "Happy Ending", "Humping", "Kissing", "Massage", "Missionary", "Moaning", "Orgasm", "Pegging", "Prostate Massage", "Riding", "Rimjob", "Rough Anal", "Rough Sex", "Scissoring", "Screaming", "Shaving", "Squirting", "Striptease", "Titty Fucking", "Twerking", "Yoga"], "Fetish": ["Ahegao", "Armpit", "BDSM", "Ballbusting", "Balloon", "Belly Fetish", "Body Hair Fetish", "Body Paint", "Bondage", "CBT", "CEI", "Chastity", "Condom", "Dogging", "Domination", "Estim", "Face Fetish", "Farting", "Femdom", "Fetish", "Food", "Foot Fetish", "Foot Worship", "Futanari", "Gokkun", "Gyno Fetish", "Hand Fetish", "Hogtied", "Human Ashtray", "Human Furniture", "Humiliation", "Kinky", "Lactating", "Lezdom", "Milk", "Mind Control", "Mouth Fetish", "Oiled", "Orgasm Control", "Pedal Pumping", "Pet Play", "Pissing", "Predicament Bondage", "Punishment", "Raceplay", "Shibari", "Sissy", "Small Penis Encouragement", "Small Penis Humiliation", "Smoking", "Smothering", "Spanking", "Spitting", "Submissive", "Suspension Bondage", "Tape Bondage", "Tickling", "Tied Up", "Trampling", "Wax Play", "Wedgie", "Weird", "Wet and Messy", "Whipping", "Wrestling"], "Age": ["18 Year Old", "Babe", "Cougar", "GILF", "Granny", "MILF", "Mature", "Old & Young", "Old man", "Teen"], "Ethnicity": ["AMWF", "African", "American", "Arab", "Asian", "Black", "Desi", "European", "Interracial", "Jewish", "Latina", "Mzansi"], "Body": ["Amputee", "Ass", "BBC", "BBW", "BWC", "Beauty", "Big Ass", "Big Clit", "Big Cock", "Big Natural Tits", "Big Nipples", "Big Tits", "Cameltoe", "Chubby", "Clit", "Cute", "Exotic", "FBB", "Fake Tits", "Flexible", "Giant", "Giantess", "Hairy", "Hermaphrodite", "Legs", "Midget", "Monster Cock", "Muscular Woman", "Nipples", "Nude", "PAWG", "Perfect Body", "Petite", "Piercing", "Pregnant", "Puffy Nipples", "Pussy", "SSBBW", "Saggy Tits", "Skinny", "Small Tits", "Tan Girl", "Tattoo", "Tight Pussy", "Tits"], "Hair": ["Blonde", "Brunette", "Colored Hair", "Long Hair", "Redhead", "Short Hair"], "Number of people": ["Couple", "Foursome", "Gangbang", "Group Sex", "Orgy", "Solo", "Threesome"], "Sex Toys": ["Anal Beads", "Ball Gagged", "Blindfolded", "Butt Plug", "Dildo", "Double Dildo", "Enema", "Fucking Machine", "Hitachi", "Pussy Pump", "Sex Toy", "Strapon", "Sybian", "Vibrator"], "Apparel": ["Bikini", "Bodystocking", "Bra", "Fishnet", "Glasses", "Gloves", "High Heels", "Jeans", "Latex", "Leather"]};
+const ALLCATS = Object.entries(CATS).flatMap(([g, v]) => v.map((n) => ({ n, g })));
+const ICON = {
+  home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  lib:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.8 5.8 3.8 9s-1.2 6.2-3.8 9c-2.6-2.8-3.8-5.8-3.8-9S9.4 5.8 12 3z"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  dl:'<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/>', ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  cut:'<circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.4 20 18M8.2 15.6 20 6"/>', play:'<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
+// ---------- sample data (NOT your library) ----------
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const pick = (a) => a[Math.floor(rnd() * a.length)];
+const SITES = ["xHamster", "xHamster", "xHamster", "Pornhub", "XVideos", "SpankBang"];
+const STUDIOS = ["Studio A", "Studio B", "Indie maker", "Studio C", "Channel D"];
+const DEC = [["sort", "To sort"], ["keep", "Keep file"], ["link", "Link only"], ["no", "Not for me"]];
+const FOLDERS = [
+  { id: "fav", n: "♥ Favourites", c: "#ff4d7d", builtin: 1 }, { id: "watchlist", n: "Watchlist", c: "#f2c14e", builtin: 1, note: "want to watch soon" },
+  { id: "later", n: "Watch later", c: "#8fb3ff", builtin: 1, note: "not now, ask me later" }, { id: "clips", n: "Clips", c: "#c792ea", builtin: 1 },
+  { id: "full", n: "Find full version", c: "#ff8a65", builtin: 1 }, { id: "u1", n: "Sample folder 1", c: "#5fd38d" }, { id: "u2", n: "Sample folder 2", c: "#4dd0e1" },
+];
+const V = Array.from({ length: 64 }, (_, i) => {
+  const local = rnd() < 0.3, src = i < 22 ? "opera" : local ? "dl" : "link", dur = rnd() < 0.18 ? 60 + Math.floor(rnd() * 200) : 300 + Math.floor(rnd() * 2400);
+  const decided = i >= 30;
+  const r = decided ? 2 + Math.floor(rnd() * 4) : 0;
+  const cs = Array.from(new Set([pick(ALLCATS).n, pick(ALLCATS).n, rnd() < .5 ? pick(ALLCATS).n : null].filter(Boolean)));
+  return { id: "V" + String(1200 + i), t: `Sample video ${i + 1} · ${pick(STUDIOS)}`, site: pick(SITES), dur, local, src, rating: r, fav: decided && rnd() < .15,
+    dec: decided ? (r >= 4 ? "keep" : r === 3 ? "link" : r <= 2 ? "no" : "sort") : "sort", cats: cs.map((c, k) => ({ c, auto: k > 0 })), folders: [],
+    match: 40 + Math.floor(rnd() * 59), h1: `hsl(${Math.floor(rnd() * 360)} 35% 22%)`, h2: `hsl(${Math.floor(rnd() * 360)} 45% 12%)` };
+});
+V.forEach((v) => { if (v.dec === "keep" && rnd() < .3) v.folders.push("watchlist"); if (rnd() < .07) v.folders.push("later"); if (v.dur < 240 && v.src !== "dl" && rnd() < .5) v.folders.push("full"); if (v.fav) v.folders.push("fav"); });
+const byId = Object.fromEntries(V.map((v) => [v.id, v]));
+const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+// ---------- state: every screen remembers its own state ----------
+const S = { screen: "home", home: { mode: "sort", source: "all", idx: 0, history: [] }, lib: { q: "", kind: "all", view: "grid", folder: null, cat: "", rating: "", dec: "", sort: "new", sel: new Set() }, win: null, explain: false };
+const toast = (m) => { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 1800); };
+// ---------- rail ----------
+function rail() {
+  const toSort = sortList().length, f = (id) => V.filter((v) => v.folders.includes(id)).length;
+  document.getElementById("rail").innerHTML = `
+    <div class="brand"><i></i>Afterhours</div>
+    <button class="nav ${S.screen === "home" ? "on" : ""}" data-go="home">${ic("home")}Home<span class="k hot">${toSort}</span></button>
+    <button class="nav ${S.screen === "library" && !S.lib.folder ? "on" : ""}" data-go="library">${ic("lib")}Library<span class="k">${V.length}</span></button>
+    <button class="nav ${S.screen === "browser" ? "on" : ""}" data-go="browser">${ic("globe")}Browser<span class="k">Ctrl B</span></button>
+    <div class="rsec">Folders<button title="New folder" data-newfolder>+</button></div>
+    ${FOLDERS.map((x) => `<button class="nav f ${S.screen === "library" && S.lib.folder === x.id ? "on" : ""}" data-folder="${x.id}"><span class="dot" style="background:${x.c}"></span>${x.n}<span class="k">${f(x.id)}</span></button>`).join("")}
+    <button class="nav ${S.screen === "settings" ? "on" : ""}" style="margin-top:14px" data-go="settings">${ic("gear")}Settings</button>
+    <div class="foot">Mockup v3 · sample data, not your library</div>`;
+}
+// ---------- home ----------
+const SOURCES = [["all", "Everything"], ["dl", "Downloaded"], ["link", "Links"], ["opera", "Opera history"]];
+function sortList() { return V.filter((v) => v.dec === "sort" && !v.folders.includes("later") && !v.folders.includes("full") && (S.home.source === "all" || v.src === S.home.source)); }
+function home() {
+  const h = S.home, el = document.getElementById("s-home");
+  const counts = Object.fromEntries(SOURCES.map(([k]) => [k, V.filter((v) => v.dec === "sort" && !v.folders.includes("later") && !v.folders.includes("full") && (k === "all" || v.src === k)).length]));
+  const head = `<div class="top"><div><h1>Home</h1><div class="sub">${h.mode === "sort" ? "One video at a time: watch a bit, rate, decide. It moves on by itself." : "What to watch tonight, from what you already decided to keep."}</div></div><span class="sp"></span>
+    <div class="seg"><button class="${h.mode === "sort" ? "on" : ""}" data-mode="sort">Sort<span class="n">${counts.all}</span></button><button class="${h.mode === "watch" ? "on" : ""}" data-mode="watch">Watch</button></div>
+    <div class="search">${ic("search")}<input placeholder="Search everything… (Ctrl K)"></div></div>`;
+  if (h.mode === "watch") {
+    const shelf = (title, list) => `<div class="shelf"><h3>${title}</h3><div class="strip">${list.slice(0, 8).map(mini).join("") || '<span class="note">Nothing here yet.</span>'}</div></div>`;
+    el.innerHTML = head + shelf("Watchlist · want soon", V.filter((v) => v.folders.includes("watchlist"))) + shelf("♥ Favourites", V.filter((v) => v.fav)) +
+      shelf("Best match you haven't watched · downloaded", V.filter((v) => v.dec === "keep" && v.local).sort((a, b) => b.match - a.match)) + shelf("Watch later · came back today", V.filter((v) => v.folders.includes("later")));
+    return;
+  }
+  const list = sortList(); if (h.idx >= list.length) h.idx = Math.max(0, list.length - 1);
+  const v = list[h.idx];
+  el.innerHTML = head + `<div class="home-h"><div class="seg">${SOURCES.map(([k, l]) => `<button class="${h.source === k ? "on" : ""}" data-src="${k}">${l}<span class="n">${counts[k]}</span></button>`).join("")}</div>
+     <span class="sp"></span><span class="note">Order: best match first · <a style="color:var(--muted);text-decoration:underline dotted;cursor:pointer">change</a></span></div>` +
+    (v ? panel(v, { where: "home", pos: h.idx, total: list.length }) + `<div class="upnext"><h3>Up next</h3><div class="strip">${list.slice(h.idx + 1, h.idx + 9).map(mini).join("")}</div></div>`
+       : `<div class="done"><h2 style="font-family:var(--display);margin:0 0 6px">All sorted 🎉</h2>Nothing left in “${SOURCES.find((s) => s[0] === h.source)[1]}”. Switch to Watch, or pick another source.</div>`);
+}
+function mini(v) { return `<button class="mini" data-open="${v.id}"><div class="ph" style="--h1:${v.h1};--h2:${v.h2}"><span class="tag ${v.local ? "file" : "link"}">${v.local ? "File" : "Link"}</span><span class="dur">${fmt(v.dur)}</span></div><div class="t">${v.t}</div></button>`; }
+// ---------- the one video panel ----------
+function panel(v, ctx) {
+  const st = [1, 2, 3, 4, 5].map((n) => `<button class="${v.rating >= n ? "on" : ""}" data-rate="${n}" title="${n}★ (key ${n})">★</button>`).join("");
+  const dec = DEC.map(([k, l], i) => `<button class="${v.dec === k ? "on" : ""} ${k === "no" ? "x" : ""}" data-dec="${k}">${l}<small>${["S", "K", "L", "X"][i]}</small></button>`).join("");
+  const folders = v.folders.filter((f) => f !== "fav").map((f) => { const x = FOLDERS.find((y) => y.id === f); return `<span class="chip fold">${x.n}<button data-unfold="${f}">×</button></span>`; }).join("");
+  const cats = v.cats.map((c) => `<span class="chip ${c.auto ? "auto" : ""}" title="${c.auto ? "Found automatically · click to confirm" : "Yours"}">${c.c}<button data-uncat="${c.c}">×</button></span>`).join("");
+  return `<div class="vp" data-vid="${v.id}">
+    <div class="vp-l">
+      <div class="vp-video ph" style="--h1:${v.h1};--h2:${v.h2}" data-playpv><span class="tag ${v.local ? "file" : "link"}">${v.local ? "On disk" : "Link · plays the site preview"}</span><span class="play">${ic("play")}</span><span class="dur">${fmt(v.dur)}</span><span class="scrub"><i></i></span></div>
+      <div class="vp-acts">${v.local ? `<button class="btn pri">${ic("play")}Play in VLC</button><button class="btn">${ic("cut")}Clip</button>` : `<button class="btn pri">${ic("dl")}Download</button>`}<button class="btn">${ic("ext")}Open page</button></div>
+      <div class="why">Why it's suggested: <b style="color:var(--accent)">${v.match}%</b> match · ${v.cats.slice(0, 2).map((c) => c.c).join(", ")} <span class="sample">sample</span></div>
+    </div>
+    <div class="vp-r">
+      <div><h2 class="vp-title">${v.t}</h2><div class="vp-meta"><span>${v.site}</span>·<span class="mono">${fmt(v.dur)}</span>·<span>${v.local ? "on disk" : "link"}</span>·<span class="mono">${v.id}</span></div></div>
+      <div class="row"><label>Rating</label><div style="display:flex;align-items:center"><div class="stars">${st}</div><button class="heart ${v.fav ? "on" : ""}" data-fav title="Favourite (F)">♥</button></div></div>
+      <div class="row"><label>Decision</label><div class="dec">${dec}</div></div>
+      <div class="row"><label>Folders</label><div class="chips">${folders}<div class="adder"><input placeholder="+ add to folder…" data-adder="folder"><div class="pop"></div></div></div></div>
+      <div class="row"><label>Categories</label><div class="chips">${cats}<div class="adder"><input placeholder="+ type a category…" data-adder="cat"><div class="pop"></div></div></div></div>
+      <details class="more"><summary>More details (title, performers, series, note, link)</summary>
+        <div class="grid2"><label>Title</label><input class="in" value="${v.t}"><label>Performers</label><input class="in" placeholder="who's in it"><label>Series</label><input class="in" placeholder="e.g. Part 2 of …">
+        <label>Note</label><input class="in" placeholder="what did you like or skip?"><label>Link</label><input class="in mono" value="https://example.com/${v.id.toLowerCase()}"></div></details>
+    </div>
+    <div class="vp-foot">
+      <button class="btn ghost" data-prev ${ctx.pos <= 0 ? "disabled style='opacity:.4'" : ""}>← Previous</button>
+      <span class="note mono">${ctx.pos + 1} / ${ctx.total}</span>
+      <div class="keys"><span><kbd>1</kbd>–<kbd>5</kbd> rate &amp; next</span><span><kbd>K</kbd> keep <kbd>L</kbd> link <kbd>X</kbd> not for me</span><span><kbd>F</kbd> ♥</span><span><kbd>W</kbd> watchlist <kbd>T</kbd> later</span></div>
+      <span class="sp"></span><button class="btn" data-next>Next →</button>
+    </div></div>`;
+}
+// ---------- library ----------
+function libList() {
+  const L = S.lib, q = L.q.toLowerCase();
+  let xs = V.filter((v) => (!L.folder || v.folders.includes(L.folder) || (L.folder === "fav" && v.fav)) && (L.kind === "all" || (L.kind === "file" ? v.local : !v.local))
+    && (!q || v.t.toLowerCase().includes(q) || v.cats.some((c) => c.c.toLowerCase().includes(q))) && (!L.cat || v.cats.some((c) => c.c === L.cat)) && (!L.rating || v.rating >= +L.rating) && (!L.dec || v.dec === L.dec));
+  if (!L.folder) xs = xs.filter((v) => !v.folders.includes("full"));
+  return xs;
+}
+function library() {
+  const L = S.lib, el = document.getElementById("s-library"), xs = libList(), fo = FOLDERS.find((x) => x.id === L.folder);
+  const fsel = (k, label, val) => `<button class="fsel ${val ? "set" : ""}" data-f="${k}">${label}: <b>${val || "any"}</b></button>`;
+  el.innerHTML = `<div class="top"><div><h1>${fo ? fo.n : "Library"}</h1><div class="sub">${fo ? (fo.id === "full" ? "Short links you saved only to find the longer version. Kept out of Home and the main Library." : fo.note ? fo.note : "Your folder. A video can be in several folders; files don't move.") : "Everything you've collected. Click a video to open it; ← → moves through this list."}</div></div><span class="sp"></span>
+    <div class="seg">${[["all", "Everything"], ["file", "Files"], ["link", "Links"]].map(([k, l]) => `<button class="${L.kind === k ? "on" : ""}" data-kind="${k}">${l}</button>`).join("")}</div>
+    <div class="search">${ic("search")}<input id="libq" value="${L.q}" placeholder="Search titles, categories, performers…"></div></div>
+    ${L.folder === "full" ? `<div class="ffv"><b>The app found ${V.filter((v) => v.dur < 240 && !v.local && !v.folders.includes("full")).length} more short links (under 4 min)</b><span class="note">Probably teasers too. Check them and add the ones you only saved to find the full video.</span><span class="sp"></span><button class="btn">Show them</button></div>` : ""}
+    <div class="fbar">${fsel("cat", "Category", L.cat)}${fsel("rating", "Rating", L.rating ? L.rating + "★+" : "")}${fsel("dec", "Decision", L.dec ? DEC.find((d) => d[0] === L.dec)[1] : "")}${fsel("sort", "Sort", "Newest")}
+      <button class="fsel" data-f="more">More filters</button>${(L.cat || L.rating || L.dec) ? `<button class="btn ghost" data-clear>Clear</button>` : ""}
+      <span class="count">${xs.length} videos</span>
+      <div class="seg" style="flex:none">${["grid", "table"].map((k) => `<button class="${L.view === k ? "on" : ""}" data-view="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</div>
+      <button class="btn ghost" title="Ask · Add links · Sync from Chrome · Columns · Fields">More ▾</button></div>
+    ${L.view === "grid" ? `<div class="cards">${xs.map(card).join("")}</div>` : `<table class="lt"><colgroup><col style="width:38px"><col><col style="width:110px"><col style="width:110px"><col style="width:90px"><col style="width:70px"><col style="width:200px"></colgroup>
+      <thead><tr><th></th><th>Title</th><th>Rating</th><th>Decision</th><th>Site</th><th>Length</th><th>Categories</th></tr></thead><tbody>${xs.map(row).join("")}</tbody></table>`}`;
+  bulk();
+}
+const dpill = (v) => `<span class="dpill ${v.dec}">${DEC.find((d) => d[0] === v.dec)[1]}</span>`;
+function card(v) {
+  return `<div class="card ${S.lib.sel.has(v.id) ? "sel" : ""}" data-open="${v.id}"><span class="pick" data-sel="${v.id}">${S.lib.sel.has(v.id) ? "✓" : ""}</span>
+    <div class="ph" style="--h1:${v.h1};--h2:${v.h2}"><span class="tag ${v.local ? "file" : "link"}">${v.local ? "File" : "Link"}</span><span class="dur">${fmt(v.dur)}</span></div>
+    <div class="b"><div class="t">${v.fav ? '<span style="color:#ff4d7d">♥</span> ' : ""}${v.t}</div><div class="s"><span class="st">${"★".repeat(v.rating)}</span>${dpill(v)}<span class="d">${v.match}%</span></div></div></div>`;
+}
+function row(v) { return `<tr class="${S.lib.sel.has(v.id) ? "sel" : ""}" data-open="${v.id}"><td><span data-sel="${v.id}" style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line2);${S.lib.sel.has(v.id) ? "background:var(--accent);border-color:var(--accent);color:var(--accent-ink)" : ""}">${S.lib.sel.has(v.id) ? "✓" : ""}</span></td><td>${v.t}</td><td style="color:var(--accent)">${"★".repeat(v.rating) || '<span class="note">unrated</span>'}</td><td>${dpill(v)}</td><td>${v.site}</td><td class="mono">${fmt(v.dur)}</td><td style="color:var(--muted)">${v.cats.map((c) => c.c).join(", ")}</td></tr>`; }
+function bulk() {
+  const n = S.lib.sel.size, b = document.getElementById("bulk");
+  b.classList.toggle("on", S.screen === "library" && n > 0);
+  b.innerHTML = `<span class="n">${n} selected</span><button class="btn" data-bulk="rate">Rate…</button><button class="btn" data-bulk="dec">Decision…</button><button class="btn" data-bulk="folder">Add to folder…</button><button class="btn" data-bulk="cat">Category…</button><button class="btn" data-bulk="watchlist">Watchlist</button><button class="btn" data-bulk="later">Watch later</button><button class="btn ghost" data-bulk="none">Clear</button>`;
+}
+// ---------- floating window = the same panel ----------
+function openWin(id, list) { S.win = { id, list: list || [id] }; drawWin(); }
+function drawWin() {
+  const w = document.getElementById("win"), sc = document.getElementById("scrim");
+  if (!S.win) { w.classList.remove("on"); sc.classList.remove("on"); return; }
+  const i = S.win.list.indexOf(S.win.id), v = byId[S.win.id];
+  w.innerHTML = `<div class="win-h"><span>Same window as the Home card · ← → move through the list you opened it from</span><button class="btn ghost x" data-close>Close · Esc</button></div>` + panel(v, { where: "win", pos: i, total: S.win.list.length });
+  w.classList.add("on"); sc.classList.add("on");
+}
+// ---------- explainer ----------
+const EXPLAIN = {
+  home: ["Home = Sort + Watch", ["<b>Sort</b> replaces Review and Inbox: everything still to decide, one at a time. The source switch picks downloaded, links or Opera history.", "Rate with 1–5 and it moves on. Decision is set from the rating (change it with K / L / X).", "<b>Watch</b> shows Watchlist, favourites and best matches for tonight."]],
+  library: ["Library + folders", ["Filters stay in one row and never wrap.", "Click a video: the <b>same window</b> as the Home card, with ← →.", "Select several (round button), then Rate / Decision / Folder / Category at the bottom. Switch pages and come back: the selection is still there.", "Find full version links are kept out of here."]],
+  browser: ["Browser", ["Unchanged."]], settings: ["Settings", ["Finds, Taste and Guide move here."]],
+};
+function explain() {
+  const e = document.getElementById("explain");
+  const [h, items] = EXPLAIN[S.screen]; e.style.display = "block"; e.classList.toggle("min", S.explain !== "open");
+  e.innerHTML = `<button class="hide" data-hideex>×</button><h4>What changed here? ▾</h4><b>${h}</b><ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+}
+// ---------- render ----------
+function render() {
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === "s-" + S.screen));
+  rail(); if (S.screen === "home") home(); if (S.screen === "library") library(); bulk(); drawWin(); explain();
+}
+function current() { return S.win ? byId[S.win.id] : S.screen === "home" && S.home.mode === "sort" ? sortList()[S.home.idx] : null; }
+function advance(d = 1) {
+  if (S.win) { const i = S.win.list.indexOf(S.win.id) + d; if (S.win.list[i]) S.win.id = S.win.list[i]; drawWin(); return; }
+  const list = sortList(); S.home.idx = Math.max(0, Math.min(list.length - 1, S.home.idx + d)); home(); rail();
+}
+function setRating(v, n) {
+  v.rating = n; const wasSort = v.dec === "sort"; v.dec = n >= 4 ? "keep" : n === 3 ? "link" : "no";
+  toast(`${n}★ · ${DEC.find((d) => d[0] === v.dec)[1]}${v.dec === "link" && v.local ? " · file waits in To delete" : ""}`);
+  if (!S.win && S.screen === "home" && wasSort) { home(); rail(); return; } // it leaves the sort list, next one shows
+  setTimeout(() => advance(1), 250); render();
+}
+function setDec(v, k) { const wasSort = v.dec === "sort"; v.dec = k; toast(DEC.find((d) => d[0] === k)[1] + (k === "no" ? " · file to Recycle Bin, link kept" : "")); if (!S.win && S.screen === "home" && wasSort && k !== "sort") { home(); rail(); return; } render(); }
+function toggleFolder(v, f) { const i = v.folders.indexOf(f); i >= 0 ? v.folders.splice(i, 1) : v.folders.push(f); if (f === "fav") v.fav = !v.fav; render(); }
+// type-to-add popover
+function popFor(input) {
+  const pop = input.nextElementSibling, q = input.value.trim().toLowerCase(), kind = input.dataset.adder, v = byId[input.closest(".vp").dataset.vid];
+  let html = "";
+  if (kind === "cat") {
+    const hits = ALLCATS.filter((c) => !v.cats.some((x) => x.c === c.n) && (!q || c.n.toLowerCase().includes(q))).slice(0, 40);
+    let g = ""; hits.forEach((c, i) => { if (!q && c.g !== g) { g = c.g; html += `<div class="g">${g}</div>`; } html += `<button data-addcat="${c.n}" class="${i === 0 && q ? "hi" : ""}">${q ? c.n.replace(new RegExp(q, "i"), (m) => `<b>${m}</b>`) : c.n}<small>${c.g}</small></button>`; });
+    if (q && !ALLCATS.some((c) => c.n.toLowerCase() === q)) html += `<button data-addcat="${input.value.trim()}">+ New category “${input.value.trim()}”</button>`;
+    if (!q) html = `<div class="g" style="color:var(--muted)">xHamster's own categories · ${ALLCATS.length}</div>` + html;
+  } else {
+    const hits = FOLDERS.filter((f) => f.id !== "fav" && !v.folders.includes(f.id) && (!q || f.n.toLowerCase().includes(q)));
+    html = hits.map((f, i) => `<button data-addfold="${f.id}" class="${i === 0 && q ? "hi" : ""}"><span class="dot" style="width:8px;height:8px;border-radius:3px;background:${f.c};display:inline-block;margin-top:5px"></span>${f.n}<small>${f.builtin ? "built-in" : "yours"}</small></button>`).join("");
+    if (q && !FOLDERS.some((f) => f.n.toLowerCase() === q)) html += `<button data-newfold="${input.value.trim()}">+ New folder “${input.value.trim()}”</button>`;
+  }
+  pop.innerHTML = html || '<div class="g">Nothing left</div>'; pop.classList.add("on");
+}
+// ---------- events ----------
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-go],[data-folder],[data-mode],[data-src],[data-open],[data-sel],[data-rate],[data-dec],[data-fav],[data-next],[data-prev],[data-close],[data-kind],[data-view],[data-unfold],[data-uncat],[data-addcat],[data-addfold],[data-newfold],[data-bulk],[data-clear],[data-hideex],[data-newfolder],[data-f]");
+  if (!e.target.closest(".adder")) document.querySelectorAll(".pop.on").forEach((p) => p.classList.remove("on"));
+  if (!t) { if (e.target.id === "scrim") { S.win = null; drawWin(); } if (e.target.closest('.explain.min')) { S.explain = 'open'; explain(); } return; }
+  const d = t.dataset, v = current() || (t.closest(".vp") && byId[t.closest(".vp").dataset.vid]);
+  if (d.go) { S.screen = d.go; if (d.go === "library") S.lib.folder = null; render(); }
+  else if (d.folder) { S.screen = "library"; S.lib.folder = d.folder; render(); }
+  else if (d.mode) { S.home.mode = d.mode; render(); }
+  else if (d.src) { S.home.source = d.src; S.home.idx = 0; render(); }
+  else if (d.sel) { e.stopPropagation(); S.lib.sel.has(d.sel) ? S.lib.sel.delete(d.sel) : S.lib.sel.add(d.sel); library(); }
+  else if (d.open) { const list = S.screen === "library" ? libList().map((x) => x.id) : [d.open]; openWin(d.open, list); }
+  else if (d.rate && v) setRating(v, +d.rate);
+  else if (d.dec && v) setDec(v, d.dec);
+  else if ("fav" in d && v) toggleFolder(v, "fav");
+  else if ("next" in d) advance(1); else if ("prev" in d) advance(-1);
+  else if ("close" in d) { S.win = null; render(); }
+  else if (d.kind) { S.lib.kind = d.kind; library(); } else if (d.view) { S.lib.view = d.view; library(); }
+  else if (d.unfold && v) toggleFolder(v, d.unfold);
+  else if (d.uncat && v) { v.cats = v.cats.filter((c) => c.c !== d.uncat); render(); toast(`Removed “${d.uncat}” · won't be added again`); }
+  else if (d.addcat && v) { v.cats.push({ c: d.addcat, auto: false }); render(); toast(`Category: ${d.addcat}`); }
+  else if (d.addfold && v) { toggleFolder(v, d.addfold); toast(`Added to ${FOLDERS.find((f) => f.id === d.addfold).n}`); }
+  else if (d.newfold && v) { const id = "u" + Date.now(); FOLDERS.push({ id, n: d.newfold, c: "#a1887f" }); v.folders.push(id); render(); toast(`New folder “${d.newfold}”`); }
+  else if ("newfolder" in d) { const id = "u" + Date.now(); FOLDERS.push({ id, n: "New folder", c: "#a1887f" }); render(); toast("New folder (you'd type its name)"); }
+  else if (d.bulk) { const ids = [...S.lib.sel]; if (d.bulk === "none") S.lib.sel.clear(); else if (d.bulk === "watchlist" || d.bulk === "later") ids.forEach((id) => byId[id].folders.includes(d.bulk) || byId[id].folders.push(d.bulk)); toast(d.bulk === "none" ? "Selection cleared" : `${ids.length} → ${d.bulk === "watchlist" ? "Watchlist" : d.bulk === "later" ? "Watch later" : "(a type-to-pick menu opens here)"}`); render(); }
+  else if ("clear" in d) { S.lib.cat = S.lib.rating = S.lib.dec = ""; library(); }
+  else if (d.f) { if (d.f === "cat") { S.lib.cat = S.lib.cat ? "" : (V[3].cats[0].c); } else if (d.f === "rating") S.lib.rating = S.lib.rating ? "" : "4"; else if (d.f === "dec") S.lib.dec = S.lib.dec ? "" : "keep"; else toast("A small menu opens here: Site, Length, Added via, Match"); library(); }
+  else if ("hideex" in d) { S.explain = false; explain(); }
+});
+document.addEventListener("input", (e) => { if (e.target.dataset.adder) popFor(e.target); if (e.target.id === "libq") { S.lib.q = e.target.value; const pos = e.target.selectionStart; library(); const i = document.getElementById("libq"); i.focus(); i.setSelectionRange(pos, pos); } });
+document.addEventListener("focusin", (e) => { if (e.target.dataset.adder) popFor(e.target); });
+document.addEventListener("keydown", (e) => {
+  const tag = document.activeElement.tagName;
+  if (e.target.dataset && e.target.dataset.adder && e.key === "Enter") { const b = e.target.nextElementSibling.querySelector("button"); if (b) b.click(); e.preventDefault(); return; }
+  if (/INPUT|TEXTAREA/.test(tag)) { if (e.key === "Escape") document.activeElement.blur(); return; }
+  const v = current();
+  if (e.key === "Escape" && S.win) { S.win = null; render(); return; }
+  if (!v) return;
+  if (/^[1-5]$/.test(e.key)) setRating(v, +e.key);
+  else if (e.key === "ArrowRight") advance(1); else if (e.key === "ArrowLeft") advance(-1);
+  else if (e.key === "k") setDec(v, "keep"); else if (e.key === "l") setDec(v, "link"); else if (e.key === "x") setDec(v, "no");
+  else if (e.key === "f") toggleFolder(v, "fav"); else if (e.key === "w") { toggleFolder(v, "watchlist"); toast("Watchlist"); } else if (e.key === "t") { toggleFolder(v, "later"); toast("Watch later"); }
+});
+render();
+</script></body></html>
